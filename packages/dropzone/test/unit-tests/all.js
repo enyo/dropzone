@@ -885,6 +885,38 @@ describe("Dropzone", function () {
         return expect(Dropzone.instances.indexOf(dropzone) === -1).toBeTruthy();
       });
 
+      it("should ignore a change on its hidden file input after destroy", function () {
+        // The file picker outlives the page: a user can open it, have the
+        // dropzone destroyed underneath (a navigation, a re-render), and pick
+        // a file afterwards. The detached input still fires `change`.
+        let input = dropzone.hiddenFileInput;
+        let addedfiles = vi.fn();
+        dropzone.on("addedfiles", addedfiles);
+        let transfer = new DataTransfer();
+        transfer.items.add(new File(["content"], "picked.png", { type: "image/png" }));
+
+        dropzone.destroy();
+        let hiddenInputsAfterDestroy = document.querySelectorAll(".dz-hidden-input").length;
+
+        let errors = [];
+        let onError = (event) => {
+          errors.push(event.error);
+          event.preventDefault();
+        };
+        window.addEventListener("error", onError);
+        try {
+          input.files = transfer.files;
+          input.dispatchEvent(new Event("change"));
+        } finally {
+          window.removeEventListener("error", onError);
+        }
+
+        expect(errors).toEqual([]);
+        expect(addedfiles).not.toHaveBeenCalled();
+        expect(dropzone.files.length).toBe(0);
+        expect(document.querySelectorAll(".dz-hidden-input").length).toBe(hiddenInputsAfterDestroy);
+      });
+
       it("should leave other instances alone when destroyed twice", function () {
         let other = new Dropzone(Dropzone.createElement("<div></div>"), { url: "url" });
 

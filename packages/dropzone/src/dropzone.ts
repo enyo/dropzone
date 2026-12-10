@@ -146,6 +146,7 @@ export default class Dropzone extends Emitter {
   // other's thumbnails.
   _thumbnailQueue: DropzoneFile[] = [];
   _processingThumbnail = false;
+  _hiddenFileInputChangeListener: (() => void) | null = null;
 
   declare element: HTMLElement & { dropzone?: Dropzone };
   disabled!: boolean;
@@ -404,7 +405,7 @@ export default class Dropzone extends Emitter {
         Dropzone.getElement(this.options.hiddenInputContainer, "hiddenInputContainer").appendChild(
           this.hiddenFileInput,
         );
-        this.hiddenFileInput.addEventListener("change", () => {
+        this._hiddenFileInputChangeListener = () => {
           let { files } = this.hiddenFileInput!;
           if (files && files.length) {
             for (let file of files) {
@@ -413,7 +414,8 @@ export default class Dropzone extends Emitter {
           }
           this.emit("addedfiles", files);
           setupHiddenFileInput();
-        });
+        };
+        this.hiddenFileInput.addEventListener("change", this._hiddenFileInputChangeListener);
       };
       setupHiddenFileInput();
     }
@@ -543,6 +545,13 @@ export default class Dropzone extends Emitter {
   destroy() {
     this.disable();
     this.removeAllFiles(true);
+    // The file picker can still be open when the dropzone is destroyed, and
+    // the detached input fires `change` once the user picks a file. Without
+    // this, the listener runs against the destroyed instance.
+    if (this.hiddenFileInput != null && this._hiddenFileInputChangeListener) {
+      this.hiddenFileInput.removeEventListener("change", this._hiddenFileInputChangeListener);
+      this._hiddenFileInputChangeListener = null;
+    }
     if (this.hiddenFileInput != null ? this.hiddenFileInput.parentNode : undefined) {
       this.hiddenFileInput!.parentNode!.removeChild(this.hiddenFileInput!);
       this.hiddenFileInput = null;
