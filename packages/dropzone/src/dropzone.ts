@@ -1696,6 +1696,9 @@ export default class Dropzone extends Emitter {
     // Take care of other input elements
     if (this.element.tagName === "FORM") {
       for (let input of this.element.querySelectorAll("input, textarea, select, button")) {
+        // :disabled includes controls disabled by an ancestor fieldset.
+        if (input.matches(":disabled")) continue;
+
         let inputName = input.getAttribute("name");
         let inputType = input.getAttribute("type");
         if (inputType) inputType = inputType.toLowerCase();
