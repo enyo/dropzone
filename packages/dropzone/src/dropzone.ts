@@ -2076,7 +2076,7 @@ export default class Dropzone extends Emitter {
   static createElement(string: string): HTMLElement {
     let div = document.createElement("div");
     div.innerHTML = string;
-    return div.childNodes[0] as HTMLElement;
+    return div.children[0] as HTMLElement;
   }
 
   // Tests if given element is inside (or simply is) the container
